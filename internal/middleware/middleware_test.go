@@ -247,6 +247,27 @@ func TestSkewIsSetOnTheWholeClient(t *testing.T) {
 	if err != nil {
 		t.Errorf("Expected second request to succeed since the skew should be set on the client. Got %v and err %v", resp, err)
 	}
+
+	// restore time
+	sdk.NowTime = func() time.Time {
+		return time.Now()
+	}
+	// restore retryer
+	c.options.Retryer = retry.NewStandard(func(s *retry.StandardOptions) {
+	})
+
+	// same client, new request
+	resp, err = c.Do(context.Background())
+	if err != nil {
+		t.Errorf("Expected request to succeed on retry. Got %v and err %v", resp, err)
+	}
+	// Remove retryer so it has to succeed on first call
+	c.options.Retryer = nil
+	// same client, new request
+	resp, err = c.Do(context.Background())
+	if err != nil {
+		t.Errorf("Expected second request to succeed since the skew should be set on the client. Got %v and err %v", resp, err)
+	}
 }
 
 func resetDefaults(restoreSleepFunc func()) {
